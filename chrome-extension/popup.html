@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { width: 400px; padding: 16px; font-family: system-ui, -apple-system, sans-serif; }
+    h2 { font-size: 16px; margin-bottom: 12px; }
+
+    .mode-row { display: flex; gap: 4px; margin-bottom: 10px; }
+    .mode-btn {
+      flex: 1; padding: 6px 0; border: 2px solid #ddd; border-radius: 6px;
+      background: #fff; cursor: pointer; font-size: 13px; text-align: center;
+      transition: all 0.15s;
+    }
+    .mode-btn:hover { border-color: #aaa; }
+    .mode-btn.active-on { border-color: #1a73e8; background: #e8f0fe; color: #1a73e8; font-weight: 600; }
+    .mode-btn.active-reverse { border-color: #e8710a; background: #fef3e8; color: #e8710a; font-weight: 600; }
+    .mode-btn.active-off { border-color: #999; background: #f5f5f5; color: #999; font-weight: 600; }
+
+    .vpn-once-btn {
+      width: 100%; padding: 7px 0; margin-bottom: 10px; border: 2px solid #0d652d;
+      border-radius: 6px; background: #e6f4ea; color: #0d652d; cursor: pointer;
+      font-size: 13px; font-weight: 600; transition: all 0.15s;
+    }
+    .vpn-once-btn:hover { background: #ceead6; }
+
+    .wildcard-row {
+      display: flex; align-items: center; gap: 8px;
+      padding: 8px 12px; margin-bottom: 12px;
+      background: #fffbe6; border: 1px solid #ffe58f; border-radius: 6px;
+      font-size: 13px; cursor: pointer;
+    }
+    .wildcard-row input { width: 16px; height: 16px; }
+
+    .section { margin-bottom: 12px; }
+    .section-title {
+      font-size: 13px; font-weight: 600; margin-bottom: 6px;
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    .section-title .actions { display: flex; gap: 6px; }
+    .section-title .actions button {
+      font-size: 11px; padding: 2px 8px; border: 1px solid #ccc; border-radius: 3px;
+      background: #fff; cursor: pointer;
+    }
+    .section-title .actions button:hover { background: #f0f0f0; }
+
+    .add-row { display: flex; gap: 4px; margin-bottom: 6px; }
+    .add-row input { flex: 1; padding: 4px 8px; border: 1px solid #ccc; border-radius: 4px; font-size: 13px; }
+    .add-row button { padding: 4px 12px; cursor: pointer; background: #1a73e8; color: #fff; border: none; border-radius: 4px; font-size: 13px; }
+
+    .list { max-height: 130px; overflow-y: auto; margin-bottom: 6px; }
+    .item {
+      display: flex; align-items: center; gap: 6px;
+      padding: 3px 0; border-bottom: 1px solid #eee; font-size: 13px;
+    }
+    .item input[type="checkbox"] { width: 14px; height: 14px; }
+    .item span { flex: 1; }
+    .item .del-btn { background: none; border: none; color: #c00; cursor: pointer; font-size: 12px; }
+    .item .del-btn:disabled { color: #ccc; cursor: not-allowed; }
+    .item .protected { font-size: 11px; color: #999; }
+    .empty-hint { color: #999; font-size: 12px; padding: 4px 0; }
+
+    .batch-bar { display: flex; gap: 4px; margin-bottom: 6px; }
+    .batch-bar button {
+      font-size: 11px; padding: 3px 10px; border: 1px solid #ccc; border-radius: 3px;
+      background: #fff; cursor: pointer;
+    }
+    .batch-bar button:hover { background: #f0f0f0; }
+    .batch-bar button.danger { color: #c00; border-color: #faa; }
+    .batch-bar .count { font-size: 11px; color: #888; line-height: 24px; margin-left: auto; }
+
+    .toast-popup {
+      display: none; position: fixed; top: 0; left: 0; right: 0;
+      z-index: 100; padding: 10px 16px;
+      font-size: 13px; font-weight: 500; text-align: center;
+      animation: slideDown .3s ease;
+    }
+    .toast-popup.show { display: block; }
+    .toast-popup.info { background: #e8f0fe; color: #1a73e8; }
+    .toast-popup.warn { background: #fff3e0; color: #e8710a; }
+    @keyframes slideDown { from { opacity: 0; transform: translateY(-100%); } to { opacity: 1; transform: translateY(0); } }
+
+    .import-overlay {
+      display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.4);
+      z-index: 200; justify-content: center; align-items: center;
+    }
+    .import-overlay.show { display: flex; }
+    .import-box { background: #fff; border-radius: 8px; padding: 16px; width: 340px; }
+    .import-box h3 { font-size: 14px; margin-bottom: 8px; }
+    .import-box textarea {
+      width: 100%; height: 120px; border: 1px solid #ccc; border-radius: 4px;
+      font-size: 12px; padding: 6px; resize: vertical; font-family: inherit;
+    }
+    .import-box .btn-row { display: flex; gap: 8px; justify-content: flex-end; margin-top: 8px; }
+    .import-box .btn-row button {
+      padding: 5px 16px; border-radius: 4px; border: 1px solid #ccc;
+      cursor: pointer; font-size: 13px;
+    }
+    .import-box .btn-row .primary { background: #1a73e8; color: #fff; border-color: #1a73e8; }
+
+    .footer { font-size: 11px; color: #888; margin-top: 8px; line-height: 1.5; }
+    code { background: #f5f5f5; padding: 1px 4px; border-radius: 3px; font-size: 11px; }
+  </style>
+</head>
+<body>
+  <h2>SWJTU Web VPN 重定向</h2>
+
+  <div class="mode-row">
+    <button class="mode-btn active-on" data-mode="on">正向 (→VPN)</button>
+    <button class="mode-btn" data-mode="reverse">反向 (VPN→)</button>
+    <button class="mode-btn" data-mode="off">禁用</button>
+  </div>
+
+  <button class="vpn-once-btn" id="btn-vpn-once">一键跳转 VPN (当前页)</button>
+
+  <label class="wildcard-row">
+    <input type="checkbox" id="swjtu-wildcard">
+    <span>自动转跳 *.swjtu.edu.cn（白名单 + 通配 - 黑名单）</span>
+  </label>
+
+  <div class="section">
+    <div class="section-title">
+      <span>白名单</span>
+      <div class="actions">
+        <button id="btn-wl-import">批量导入</button>
+      </div>
+    </div>
+    <div class="add-row">
+      <input type="text" id="new-whitelist" placeholder="example.swjtu.edu.cn 或 *.swjtu.edu.cn">
+      <button id="btn-wl-add">+</button>
+    </div>
+    <div class="batch-bar" id="wl-batch" style="display:none;">
+      <button id="btn-wl-sel-all">全选</button>
+      <button id="btn-wl-sel-none">取消</button>
+      <button id="btn-wl-del-sel" class="danger">删除选中</button>
+      <span class="count" id="wl-count"></span>
+    </div>
+    <div class="list" id="whitelist-el"></div>
+  </div>
+
+  <div class="section">
+    <div class="section-title">
+      <span>黑名单</span>
+      <div class="actions">
+        <button id="btn-bl-import">批量导入</button>
+      </div>
+    </div>
+    <div class="add-row">
+      <input type="text" id="new-blacklist" placeholder="admin.swjtu.edu.cn 或 *.vpn.swjtu.edu.cn">
+      <button id="btn-bl-add">+</button>
+    </div>
+    <div class="batch-bar" id="bl-batch" style="display:none;">
+      <button id="btn-bl-sel-all">全选</button>
+      <button id="btn-bl-sel-none">取消</button>
+      <button id="btn-bl-del-sel" class="danger">删除选中</button>
+      <span class="count" id="bl-count"></span>
+    </div>
+    <div class="list" id="blacklist-el"></div>
+  </div>
+
+  <div class="footer">
+    域名: <code>example.com</code> → <code>example-com-s.vpn.swjtu.edu.cn:8118</code><br>
+    IP+端口: <code>172.16.22.52:8080</code> → <code>172-16-22-52-8080-p.vpn.swjtu.edu.cn:8118</code>
+  </div>
+
+  <div class="toast-popup" id="toast-popup"></div>
+
+  <div class="import-overlay" id="import-overlay">
+    <div class="import-box">
+      <h3 id="import-title">批量导入</h3>
+      <textarea id="import-text" placeholder="每行一个域名，支持通配符&#10;例：&#10;lib.swjtu.edu.cn&#10;*.swjtu.edu.cn"></textarea>
+      <div class="btn-row">
+        <button id="btn-import-cancel">取消</button>
+        <button id="btn-import-confirm" class="primary">导入</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="popup.js"></script>
+</body>
+</html>
